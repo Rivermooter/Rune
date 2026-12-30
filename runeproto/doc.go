@@ -1,5 +1,5 @@
-// Package runeproto 是 Rivermoot-Rune 消息协议的 Go 定义，
-// Rivermoot-Ford（消息中转平台）和 Rivermoot-Warden（agent 底座）共用。
+// Package runeproto 是 Rivermooter-Rune 消息协议的 Go 定义，
+// Rivermooter-Ford（消息中转平台）和 Rivermooter-Warden（agent 底座）共用。
 //
 // 规范见仓库里的 spec/v0.1.md。包名不叫 rune，是因为 rune 是 Go 的内置类型名。
 package runeproto
