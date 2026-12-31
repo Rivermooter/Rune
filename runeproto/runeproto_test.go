@@ -2,6 +2,8 @@ package runeproto
 
 import (
 	"encoding/json"
+	"errors"
+	"strings"
 	"testing"
 )
 
@@ -72,5 +74,35 @@ func TestRetryable(t *testing.T) {
 		if got := Retryable(code); got != want {
 			t.Errorf("Retryable(%d) = %v, want %v", code, got, want)
 		}
+	}
+}
+
+func TestThreadAddress(t *testing.T) {
+	m := Message{ID: "x", Platform: "discord", Account: "dc-main", ChatType: ChatThread,
+		ChatID: "1199887766", ChatParent: "613425648685547541", ReplyToMessageID: "1199887700", Parts: []Part{}}
+	b, _ := json.Marshal(m)
+	var back map[string]any
+	_ = json.Unmarshal(b, &back)
+	if back["chat_parent"] != "613425648685547541" || back["chat_type"] != "thread" || back["reply_to_message_id"] != "1199887700" {
+		t.Fatalf("JSON 字段不对: %s", b)
+	}
+	b, _ = json.Marshal(Message{ID: "y", Parts: []Part{}})
+	if strings.Contains(string(b), "chat_parent") || strings.Contains(string(b), "reply_to_message_id") {
+		t.Fatalf("空的可选字段不该出现: %s", b)
+	}
+}
+
+func TestResultFrame(t *testing.T) {
+	ok := ResultFrame("e1", SendMessageResult{MessageID: "m1"}, nil)
+	if !ok.OK || ok.Err() != nil || !strings.Contains(string(ok.Data), `"message_id":"m1"`) {
+		t.Fatalf("成功帧不对: %+v", ok)
+	}
+	bad := ResultFrame("e2", nil, Errorf(CodeOffline, "没连着"))
+	err := bad.Err()
+	if bad.OK || bad.Code != CodeOffline || err == nil || AsError(err).Code != CodeOffline {
+		t.Fatalf("失败帧不对: %+v", bad)
+	}
+	if AsError(errors.New("x")).Code != CodeInternal {
+		t.Fatal("没有码的错误应算 20002")
 	}
 }
